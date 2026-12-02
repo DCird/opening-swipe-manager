@@ -1,0 +1,7 @@
+{
+  "name": "opening-swipe-manager",
+  "private": true,
+  "scripts": {
+    "check": "node --check index.js"
+  }
+}

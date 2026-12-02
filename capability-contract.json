@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "minimum": { "sillytavern": "1.14.0", "tavernHelper": null },
+  "requirements": [
+    { "id": "host-context", "owner": "sillytavern", "symbol": "SillyTavern.getContext", "required": true, "fallback": null },
+    { "id": "event-source", "owner": "sillytavern", "symbol": "SillyTavern.getContext().eventSource", "required": true, "fallback": null },
+    { "id": "swipe-navigation", "owner": "sillytavern", "symbol": "SillyTavern.getContext().swipe.right/left", "required": true, "fallback": "仅记录下一次开局选择，不切换当前聊天" }
+  ]
+}
