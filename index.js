@@ -39,6 +39,7 @@ function metaFor(key, count) {
   const current = s.characters[key] || { items: [], groups: ['默认'] };
   current.items ||= [];
   current.groups = Array.isArray(current.groups) && current.groups.length ? current.groups : ['默认'];
+  current.collapsedGroups ||= {};
   for (let i = 0; i < count; i++) current.items[i] ||= { name: `开场白 ${i + 1}`, group: current.groups[0] };
   current.items.length = count;
   current.items.forEach((x, i) => { x.name ||= `开场白 ${i + 1}`; x.group ||= current.groups[0]; x.order = i; });
@@ -85,7 +86,8 @@ function render() {
   const groups = [...new Set(meta.items.map(x => x.group || '默认'))];
   const body = groups.map(group => {
     const rows = meta.items.map((item, index) => item.group === group ? `<div class="osm-row"><button class="osm-item ${index === current ? 'is-current' : ''}" data-index="${index}" title="${escapeHtml(list[index])}"><span class="osm-name">${escapeHtml(item.name)}</span><span class="osm-preview">${escapeHtml(excerpt(list[index]))}</span></button><input class="osm-edit-name" data-name-index="${index}" value="${escapeHtml(item.name)}" aria-label="开场白名称"><select class="osm-edit-group" data-group-index="${index}" aria-label="开场白分组">${meta.groups.map(g => `<option ${g === item.group ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select></div>` : '').join('');
-    return `<section class="osm-group"><h4>${escapeHtml(group)}</h4>${rows}</section>`;
+    const isOpen = !meta.collapsedGroups[group];
+    return `<details class="osm-group" data-group-name="${escapeHtml(group)}" ${isOpen ? 'open' : ''}><summary>${escapeHtml(group)} <span class="osm-group-count">${meta.items.filter(item => item.group === group).length}</span></summary>${rows}</details>`;
   }).join('');
   if (!panel) {
     panel = document.createElement('details');
@@ -100,6 +102,13 @@ function render() {
         if (name?.trim()) { meta.groups.push(name.trim()); save(); scheduleRender(); }
       }
     });
+    panel.addEventListener('toggle', event => {
+      const group = event.target.closest('[data-group-name]');
+      if (!group) return;
+      const name = group.dataset.groupName;
+      meta.collapsedGroups[name] = !group.open;
+      save();
+    }, true);
     panel.addEventListener('change', event => {
       const nameInput = event.target.closest('[data-name-index]');
       const groupInput = event.target.closest('[data-group-index]');

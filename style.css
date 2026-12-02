@@ -16,7 +16,9 @@
 #opening-swipe-manager-panel .osm-body { padding: 0 8px 8px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
 #opening-swipe-manager-panel .osm-tools { display: flex; justify-content: flex-end; margin: 4px 0; }
 #opening-swipe-manager-panel .osm-tools button { padding: 3px 8px; cursor: pointer; }
-#opening-swipe-manager-panel .osm-group h4 { margin: 8px 2px 4px; font-size: .9em; opacity: .75; }
+#opening-swipe-manager-panel .osm-group { margin: 8px 0; }
+#opening-swipe-manager-panel .osm-group > summary { cursor: pointer; padding: 7px 4px; font-size: .92em; font-weight: 600; opacity: .82; }
+#opening-swipe-manager-panel .osm-group-count { margin-left: 4px; opacity: .6; font-weight: 400; }
 #opening-swipe-manager-panel .osm-row { display: grid; grid-template-columns: minmax(0, 1fr) 10rem 8rem; gap: 4px; align-items: center; margin: 3px 0; }
 #opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { min-width: 0; padding: 5px; }
 #opening-swipe-manager-panel .osm-item {
