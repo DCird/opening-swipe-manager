@@ -1,10 +1,10 @@
 #opening-swipe-manager-panel {
   width: 100%;
   margin: 6px 0;
-  border: 1px solid color-mix(in srgb, var(-- SmartThemeBorderColor, #777) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, #777) 65%, transparent);
   border-radius: 8px;
   background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #222) 78%, transparent);
-  overflow: hidden;
+  overflow: visible;
 }
 #opening-swipe-manager-panel > summary {
   cursor: pointer;
@@ -13,7 +13,7 @@
   list-style-position: inside;
 }
 #opening-swipe-manager-panel .osm-count { opacity: .65; font-size: .9em; margin-left: 6px; }
-#opening-swipe-manager-panel .osm-body { padding: 0 8px 8px; max-height: 36vh; overflow: auto; }
+#opening-swipe-manager-panel .osm-body { padding: 0 8px 8px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
 #opening-swipe-manager-panel .osm-tools { display: flex; justify-content: flex-end; margin: 4px 0; }
 #opening-swipe-manager-panel .osm-tools button { padding: 3px 8px; cursor: pointer; }
 #opening-swipe-manager-panel .osm-group h4 { margin: 8px 2px 4px; font-size: .9em; opacity: .75; }
@@ -28,3 +28,11 @@
 #opening-swipe-manager-panel .osm-item.is-current { border-color: var(--SmartThemeQuoteColor, #aaa); background: color-mix(in srgb, var(--SmartThemeQuoteColor, #aaa) 18%, transparent); }
 #opening-swipe-manager-panel .osm-name { font-weight: 600; }
 #opening-swipe-manager-panel .osm-preview { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .68; font-size: .86em; margin-top: 2px; }
+@media (max-width: 700px) {
+  #opening-swipe-manager-panel > summary { padding: 9px 10px; }
+  #opening-swipe-manager-panel .osm-body { max-height: none; overflow: visible; padding: 0 6px 8px; }
+  #opening-swipe-manager-panel .osm-row { grid-template-columns: 1fr 1fr; gap: 5px; margin: 7px 0 10px; }
+  #opening-swipe-manager-panel .osm-item { grid-column: 1 / -1; min-height: 42px; margin: 0; }
+  #opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { width: 100%; min-height: 38px; box-sizing: border-box; }
+  #opening-swipe-manager-panel .osm-preview { font-size: .8em; }
+}

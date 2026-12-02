@@ -103,8 +103,16 @@ function render() {
     panel.addEventListener('change', event => {
       const nameInput = event.target.closest('[data-name-index]');
       const groupInput = event.target.closest('[data-group-index]');
-      if (nameInput) { meta.items[Number(nameInput.dataset.nameIndex)].name = nameInput.value.trim() || `开场白 ${Number(nameInput.dataset.nameIndex) + 1}`; save(); scheduleRender(); }
-      if (groupInput) { meta.items[Number(groupInput.dataset.groupIndex)].group = groupInput.value; save(); scheduleRender(); }
+      if (nameInput) {
+        const index = Number(nameInput.dataset.nameIndex);
+        meta.items[index].name = nameInput.value.trim() || `开场白 ${index + 1}`;
+        save();
+      }
+      if (groupInput) {
+        const index = Number(groupInput.dataset.groupIndex);
+        meta.items[index].group = groupInput.value;
+        save();
+      }
     });
   }
   panel.innerHTML = `<summary>开场白选择 <span class="osm-count">${list.length} 个</span></summary><div class="osm-body"><div class="osm-tools"><button type="button" data-add-group>新建分组</button></div>${body}</div>`;
@@ -112,8 +120,15 @@ function render() {
 function scheduleRender() { clearTimeout(refreshTimer); refreshTimer = setTimeout(render, 50); }
 function onEvent() { scheduleRender(); }
 function observe() {
-  observer = new MutationObserver(() => scheduleRender());
-  observer.observe(document.body, { childList: true, subtree: true });
+  const host = document.querySelector('#send_form') || document.querySelector('#chat');
+  if (!host) return;
+  observer?.disconnect?.();
+  observer = new MutationObserver(records => {
+    const panel = document.getElementById(PANEL_ID);
+    const onlyOwnPanelChanges = panel && records.every(record => panel.contains(record.target));
+    if (!onlyOwnPanelChanges) scheduleRender();
+  });
+  observer.observe(host, { childList: true, subtree: true });
 }
 async function applyPending() {
   const key = characterKey();
