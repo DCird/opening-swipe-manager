@@ -63,10 +63,24 @@ async function selectOpening(index) {
     return;
   }
   const target = Math.max(0, Math.min(Number(index), message.swipes.length - 1));
-  let guard = 0;
-  while ((message.swipe_id ?? 0) < target && guard++ < 100) await c.swipe?.right?.(null, { message });
-  guard = 0;
-  while ((message.swipe_id ?? 0) > target && guard++ < 100) await c.swipe?.left?.(null, { message });
+  const current = Number(message.swipe_id ?? 0);
+  if (current !== target) {
+    if (typeof c.swipe?.to === 'function') {
+      // Luker/ST 的直接定位接口：一次切到目标，禁用翻页动画。
+      const direction = target > current ? 'right' : 'left';
+      await c.swipe.to(null, direction, {
+        message,
+        forceSwipeId: target,
+        forceDuration: 0,
+      });
+    } else {
+      // 旧版宿主没有 swipe.to 时保留兼容路径。
+      let guard = 0;
+      while ((message.swipe_id ?? 0) < target && guard++ < 100) await c.swipe?.right?.(null, { message });
+      guard = 0;
+      while ((message.swipe_id ?? 0) > target && guard++ < 100) await c.swipe?.left?.(null, { message });
+    }
+  }
   const key = characterKey();
   delete settings().pending[key];
   save();
