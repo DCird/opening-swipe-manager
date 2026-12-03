@@ -14,12 +14,14 @@
 }
 #opening-swipe-manager-panel .osm-count { opacity: .65; font-size: .9em; margin-left: 6px; }
 #opening-swipe-manager-panel .osm-body { padding: 0 8px 8px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
-#opening-swipe-manager-panel .osm-tools { display: flex; justify-content: flex-end; margin: 4px 0; }
-#opening-swipe-manager-panel .osm-tools button { padding: 3px 8px; cursor: pointer; }
+#opening-swipe-manager-panel .osm-tools { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin: 4px 0; }
+#opening-swipe-manager-panel .osm-tools button, #opening-swipe-manager-panel .osm-tools select { padding: 4px 8px; cursor: pointer; }
 #opening-swipe-manager-panel .osm-group { margin: 8px 0; }
-#opening-swipe-manager-panel .osm-group > summary { cursor: pointer; padding: 7px 4px; font-size: .92em; font-weight: 600; opacity: .82; }
+#opening-swipe-manager-panel .osm-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; padding: 7px 4px; font-size: .92em; font-weight: 600; opacity: .82; }
 #opening-swipe-manager-panel .osm-group-count { margin-left: 4px; opacity: .6; font-weight: 400; }
-#opening-swipe-manager-panel .osm-row { display: grid; grid-template-columns: minmax(0, 1fr) 10rem 8rem; gap: 4px; align-items: center; margin: 3px 0; }
+#opening-swipe-manager-panel .osm-delete-group { padding: 3px 7px; font-size: .82em; cursor: pointer; }
+#opening-swipe-manager-panel .osm-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 10rem 8rem; gap: 4px; align-items: center; margin: 3px 0; }
+#opening-swipe-manager-panel .osm-select { justify-self: center; width: 1rem; height: 1rem; }
 #opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { min-width: 0; padding: 5px; }
 #opening-swipe-manager-panel .osm-item {
   display: flex; flex-direction: column; align-items: flex-start; width: 100%;
@@ -33,8 +35,11 @@
 @media (max-width: 700px) {
   #opening-swipe-manager-panel > summary { padding: 9px 10px; }
   #opening-swipe-manager-panel .osm-body { max-height: none; overflow: visible; padding: 0 6px 8px; }
-  #opening-swipe-manager-panel .osm-row { grid-template-columns: 1fr 1fr; gap: 5px; margin: 7px 0 10px; }
-  #opening-swipe-manager-panel .osm-item { grid-column: 1 / -1; min-height: 42px; margin: 0; }
+  #opening-swipe-manager-panel .osm-tools { justify-content: flex-start; }
+  #opening-swipe-manager-panel .osm-tools select { flex: 1 1 8rem; min-width: 0; }
+  #opening-swipe-manager-panel .osm-row { grid-template-columns: 1.5rem minmax(0, 1fr); gap: 5px; margin: 7px 0 10px; }
+  #opening-swipe-manager-panel .osm-item, #opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { grid-column: 2; }
+  #opening-swipe-manager-panel .osm-item { min-height: 42px; margin: 0; }
   #opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { width: 100%; min-height: 38px; box-sizing: border-box; }
   #opening-swipe-manager-panel .osm-preview { font-size: .8em; }
 }
