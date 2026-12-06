@@ -4,6 +4,8 @@
   "requirements": [
     { "id": "host-context", "owner": "sillytavern", "symbol": "SillyTavern.getContext", "required": true, "fallback": null },
     { "id": "event-source", "owner": "sillytavern", "symbol": "SillyTavern.getContext().eventSource", "required": true, "fallback": null },
-    { "id": "swipe-navigation", "owner": "sillytavern", "symbol": "SillyTavern.getContext().swipe.right/left", "required": true, "fallback": "仅记录下一次开局选择，不切换当前聊天" }
+    { "id": "swipe-navigation", "owner": "sillytavern", "symbol": "SillyTavern.getContext().swipe.to", "required": true, "fallback": "仅记录下一次开局选择，不切换当前聊天" },
+    { "id": "slash-command", "owner": "sillytavern", "symbol": "SillyTavern.getContext().SlashCommandParser", "required": false, "fallback": "配置面板仍可用，但不会创建可直接跳转的快速回复按钮" },
+    { "id": "quick-reply-api", "owner": "sillytavern", "symbol": "globalThis.quickReplyApi", "required": false, "fallback": "配置面板仍可用，并显示快速回复未就绪状态" }
   ]
 }
