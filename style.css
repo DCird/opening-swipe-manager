@@ -1,6 +1,7 @@
 #opening-swipe-manager-panel {
   width: 100%;
   margin: 6px 0;
+  box-sizing: border-box;
   border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, #777) 65%, transparent);
   border-radius: 8px;
   background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #222) 78%, transparent);
@@ -13,21 +14,29 @@
   list-style-position: inside;
 }
 #opening-swipe-manager-panel .osm-count { opacity: .65; font-size: .9em; margin-left: 6px; }
+#opening-swipe-manager-panel .osm-status { float: right; opacity: .55; font-size: .78em; margin-left: 8px; }
+#opening-swipe-manager-panel .osm-empty { padding: 14px 10px; opacity: .72; }
 #opening-swipe-manager-panel .osm-body { padding: 0 8px 8px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
 #opening-swipe-manager-panel .osm-tools { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin: 4px 0; }
-#opening-swipe-manager-panel .osm-tools button, #opening-swipe-manager-panel .osm-tools select { padding: 4px 8px; cursor: pointer; }
+#opening-swipe-manager-panel .osm-tools button, #opening-swipe-manager-panel .osm-tools select, #opening-swipe-manager-panel .osm-tools input { padding: 4px 8px; cursor: pointer; }
+#opening-swipe-manager-panel .osm-tools input { min-width: 8rem; cursor: text; }
+#opening-swipe-manager-panel .osm-tools button { touch-action: manipulation; }
 #opening-swipe-manager-panel .osm-group { margin: 8px 0; }
 #opening-swipe-manager-panel .osm-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; padding: 7px 4px; font-size: .92em; font-weight: 600; opacity: .82; }
 #opening-swipe-manager-panel .osm-group-count { margin-left: 4px; opacity: .6; font-weight: 400; }
 #opening-swipe-manager-panel .osm-delete-group { padding: 3px 7px; font-size: .82em; cursor: pointer; }
 #opening-swipe-manager-panel .osm-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 10rem 8rem; gap: 4px; align-items: center; margin: 3px 0; }
 #opening-swipe-manager-panel .osm-select { justify-self: center; width: 1rem; height: 1rem; }
-#opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { min-width: 0; padding: 5px; }
+#opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { min-width: 0; padding: 5px; box-sizing: border-box; }
+#opening-swipe-manager-panel input, #opening-swipe-manager-panel select, #opening-swipe-manager-panel button { font: inherit; }
+#opening-swipe-manager-panel input:focus, #opening-swipe-manager-panel select:focus { outline: 2px solid var(--SmartThemeQuoteColor, #aaa); outline-offset: 1px; }
 #opening-swipe-manager-panel .osm-item {
-  display: flex; flex-direction: column; align-items: flex-start; width: 100%;
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; width: 100%;
   margin: 3px 0; padding: 7px 9px; border: 1px solid transparent; border-radius: 6px;
-  color: inherit; background: color-mix(in srgb, var(--SmartThemeBodyColor, #222) 55%, transparent); text-align: left; cursor: pointer;
+  color: inherit; background: color-mix(in srgb, var(--SmartThemeBodyColor, #222) 55%, transparent); text-align: left;
 }
+#opening-swipe-manager-panel .osm-current { margin-left: 6px; color: var(--SmartThemeQuoteColor, #aaa); font-size: .78em; }
+#opening-swipe-manager-panel .osm-item .osm-preview { flex-basis: 100%; }
 #opening-swipe-manager-panel .osm-item:hover, #opening-swipe-manager-panel .osm-item:focus-visible { border-color: var(--SmartThemeQuoteColor, #aaa); }
 #opening-swipe-manager-panel .osm-item.is-current { border-color: var(--SmartThemeQuoteColor, #aaa); background: color-mix(in srgb, var(--SmartThemeQuoteColor, #aaa) 18%, transparent); }
 #opening-swipe-manager-panel .osm-name { font-weight: 600; }
@@ -36,7 +45,7 @@
   #opening-swipe-manager-panel > summary { padding: 9px 10px; }
   #opening-swipe-manager-panel .osm-body { max-height: none; overflow: visible; padding: 0 6px 8px; }
   #opening-swipe-manager-panel .osm-tools { justify-content: flex-start; }
-  #opening-swipe-manager-panel .osm-tools select { flex: 1 1 8rem; min-width: 0; }
+  #opening-swipe-manager-panel .osm-tools input, #opening-swipe-manager-panel .osm-tools select { flex: 1 1 8rem; min-width: 0; }
   #opening-swipe-manager-panel .osm-row { grid-template-columns: 1.5rem minmax(0, 1fr); gap: 5px; margin: 7px 0 10px; }
   #opening-swipe-manager-panel .osm-item, #opening-swipe-manager-panel .osm-edit-name, #opening-swipe-manager-panel .osm-edit-group { grid-column: 2; }
   #opening-swipe-manager-panel .osm-item { min-height: 42px; margin: 0; }

@@ -1,10 +1,14 @@
 const EXTENSION_ID = 'opening-swipe-manager';
 const PANEL_ID = 'opening-swipe-manager-panel';
-const SETTINGS_DEFAULTS = { version: 1, characters: {}, pending: {} };
+const QUICK_REPLY_SET_NAME = '【开场白】跳转';
+const SETTINGS_DEFAULTS = { version: 2, characters: {}, pending: {} };
 let initialized = false;
 let observer = null;
 let refreshTimer = null;
+let quickReplyTimer = null;
 let selectedCharacterKey = '';
+let quickReplyStatus = '等待快速回复扩展';
+let slashCommandRegistered = false;
 const selectedIndices = new Set();
 
 function clone(value) {
@@ -89,6 +93,88 @@ async function selectOpening(index) {
   scheduleRender();
 }
 function toast(text) { globalThis.toastr?.info?.(text, '开场白管理') || console.info(text); }
+function registerOpeningSlashCommand() {
+  if (slashCommandRegistered) return true;
+  const c = context();
+  const parser = c?.SlashCommandParser;
+  if (!parser || !c.SlashCommand || !c.SlashCommandNamedArgument || !c.ARGUMENT_TYPE) return false;
+  parser.addCommandObject(c.SlashCommand.fromProps({
+    name: 'opening-swipe',
+    aliases: ['opening'],
+    helpString: '直接切换当前聊天的开场白 swipe。',
+    returns: 'void',
+    namedArgumentList: [c.SlashCommandNamedArgument.fromProps({
+      name: 'index',
+      description: '开场白编号，从 0 开始',
+      typeList: [c.ARGUMENT_TYPE.NUMBER],
+      isRequired: true,
+    })],
+    callback: async namedArguments => {
+      const index = Number(namedArguments.index);
+      if (!Number.isInteger(index) || index < 0) throw new Error('开场白编号必须是非负整数');
+      await selectOpening(index);
+      return '';
+    },
+  }));
+  slashCommandRegistered = true;
+  return true;
+}
+function scheduleQuickReplySync() {
+  clearTimeout(quickReplyTimer);
+  quickReplyTimer = setTimeout(() => { void syncQuickReplies(); }, 350);
+}
+function quickReplyLabel(item, index, allItems) {
+  const base = item.name?.trim() || `开场白 ${index + 1}`;
+  return allItems.filter(other => (other.name?.trim() || '') === base).length > 1 ? `${base} · ${index + 1}` : base;
+}
+async function syncQuickReplies() {
+  const api = globalThis.quickReplyApi;
+  const list = greetings();
+  if (!registerOpeningSlashCommand()) {
+    quickReplyStatus = '宿主不支持快速回复跳转命令';
+    scheduleRender();
+    return;
+  }
+  if (!api || typeof api.getSetByName !== 'function') {
+    quickReplyStatus = '快速回复扩展未就绪';
+    scheduleRender();
+    return;
+  }
+  if (!activeCharacter() || !list.length) {
+    quickReplyStatus = '当前角色没有开场白';
+    scheduleRender();
+    return;
+  }
+  try {
+    let set = api.getSetByName(QUICK_REPLY_SET_NAME);
+    if (!set) set = await api.createSet(QUICK_REPLY_SET_NAME, { disableSend: false });
+    if (!api.listGlobalSets?.().includes(QUICK_REPLY_SET_NAME)) api.addGlobalSet(QUICK_REPLY_SET_NAME, true);
+    const own = [...set.qrList].filter(qr => new RegExp('^/opening-swipe\\s+index=\\d+').test(qr.message || ''));
+    const used = new Set();
+    for (let index = 0; index < list.length; index++) {
+      const message = `/opening-swipe index=${index}`;
+      const label = quickReplyLabel(metaFor(characterKey(), list.length).items[index], index, metaFor(characterKey(), list.length).items);
+      let qr = own.find(item => item.message === message && !used.has(item));
+      if (!qr) qr = own.find(item => !used.has(item));
+      const props = { icon: 'fa-solid fa-comment-dots', showLabel: true, message, title: `切换到：${label}`, isHidden: false };
+      if (qr) {
+        used.add(qr);
+        api.updateQuickReply(QUICK_REPLY_SET_NAME, qr.id, { ...props, newLabel: label });
+      } else {
+        qr = api.createQuickReply(QUICK_REPLY_SET_NAME, label, props);
+        used.add(qr);
+      }
+    }
+    for (const qr of own) {
+      if (!used.has(qr)) api.deleteQuickReply(QUICK_REPLY_SET_NAME, qr.id);
+    }
+    quickReplyStatus = `快速回复已同步 · ${list.length} 个按钮`;
+  } catch (error) {
+    quickReplyStatus = '快速回复同步失败';
+    console.warn(`[${EXTENSION_ID}] quick reply sync failed`, error);
+  }
+  scheduleRender();
+}
 function currentMeta() {
   const key = characterKey();
   return metaFor(key, greetings().length);
@@ -120,7 +206,7 @@ function bulkRemove() {
   bulkMove(fallback);
 }
 function render() {
-  const host = document.querySelector('#send_form') || document.querySelector('#chat');
+  const host = document.querySelector('#extensions_settings2') || document.querySelector('#send_form');
   if (!host) return;
   const character = activeCharacter();
   const key = characterKey(character);
@@ -130,20 +216,10 @@ function render() {
   }
   const list = greetings(character);
   let panel = document.getElementById(PANEL_ID);
-  if (!character || !list.length) { panel?.remove(); return; }
-  const meta = metaFor(key, list.length);
-  const current = context()?.chat?.[0]?.swipe_id ?? settings().pending[key] ?? 0;
-  const groups = [...new Set(meta.items.map(x => x.group || '默认'))];
-  const body = groups.map(group => {
-    const rows = meta.items.map((item, index) => item.group === group ? `<div class="osm-row"><input class="osm-select" type="checkbox" data-select-index="${index}" ${selectedIndices.has(index) ? 'checked' : ''} aria-label="选择${escapeHtml(item.name)}"><button class="osm-item ${index === current ? 'is-current' : ''}" data-index="${index}" title="${escapeHtml(list[index])}"><span class="osm-name">${escapeHtml(item.name)}</span><span class="osm-preview">${escapeHtml(excerpt(list[index]))}</span></button><input class="osm-edit-name" data-name-index="${index}" value="${escapeHtml(item.name)}" aria-label="开场白名称"><select class="osm-edit-group" data-group-index="${index}" aria-label="开场白分组">${meta.groups.map(g => `<option ${g === item.group ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select></div>` : '').join('');
-    const isOpen = !meta.collapsedGroups[group];
-    return `<details class="osm-group" data-group-name="${escapeHtml(group)}" ${isOpen ? 'open' : ''}><summary><span>${escapeHtml(group)} <span class="osm-group-count">${meta.items.filter(item => item.group === group).length}</span></span><button type="button" class="osm-delete-group" data-delete-group="${escapeHtml(group)}">删除分组</button></summary>${rows}</details>`;
-  }).join('');
   if (!panel) {
     panel = document.createElement('details');
     panel.id = PANEL_ID;
-    panel.open = false;
-    host.prepend(panel);
+    panel.open = true;
     panel.addEventListener('click', event => {
       const deleteButton = event.target.closest('[data-delete-group]');
       if (deleteButton) {
@@ -152,26 +228,47 @@ function render() {
         deleteGroup(deleteButton.dataset.deleteGroup);
         return;
       }
-      const button = event.target.closest('[data-index]');
-      if (button) selectOpening(Number(button.dataset.index));
       if (event.target.closest('[data-add-group]')) {
-        const name = prompt('新分组名称');
+        const input = panel.querySelector('[data-new-group-name]');
+        const name = input?.value.trim();
         const meta = currentMeta();
-        if (name?.trim() && !meta.groups.includes(name.trim())) { meta.groups.push(name.trim()); save(); scheduleRender(); }
+        if (name && !meta.groups.includes(name)) {
+          meta.groups.push(name);
+          input.value = '';
+          save();
+          scheduleQuickReplySync();
+          scheduleRender();
+        } else if (name) {
+          toast('分组名称已经存在');
+        }
+        return;
       }
       if (event.target.closest('[data-bulk-move]')) {
         const target = panel.querySelector('[data-bulk-group]')?.value;
         if (target) bulkMove(target);
+        return;
       }
       if (event.target.closest('[data-bulk-remove]')) bulkRemove();
     });
     panel.addEventListener('toggle', event => {
       const group = event.target.closest('[data-group-name]');
       if (!group) return;
-      const name = group.dataset.groupName;
-      meta.collapsedGroups[name] = !group.open;
+      const meta = currentMeta();
+      meta.collapsedGroups[group.dataset.groupName] = !group.open;
       save();
     }, true);
+    panel.addEventListener('input', event => {
+      const input = event.target.closest('[data-name-index]');
+      if (!input) return;
+      const index = Number(input.dataset.nameIndex);
+      const meta = currentMeta();
+      if (!meta.items[index]) return;
+      meta.items[index].name = input.value;
+      const visibleName = input.closest('.osm-row')?.querySelector('.osm-name');
+      if (visibleName) visibleName.textContent = input.value || `开场白 ${index + 1}`;
+      save();
+      scheduleQuickReplySync();
+    });
     panel.addEventListener('change', event => {
       const selectedInput = event.target.closest('[data-select-index]');
       const nameInput = event.target.closest('[data-name-index]');
@@ -182,23 +279,48 @@ function render() {
       }
       if (nameInput) {
         const index = Number(nameInput.dataset.nameIndex);
+        const meta = currentMeta();
         meta.items[index].name = nameInput.value.trim() || `开场白 ${index + 1}`;
         save();
+        scheduleQuickReplySync();
       }
       if (groupInput) {
         const index = Number(groupInput.dataset.groupIndex);
-        meta.items[index].group = groupInput.value;
+        currentMeta().items[index].group = groupInput.value;
         save();
+        scheduleQuickReplySync();
+        groupInput.blur();
+        scheduleRender();
       }
     });
+    host.prepend(panel);
+  } else if (panel.parentElement !== host) {
+    host.prepend(panel);
   }
+  const editing = panel.contains(document.activeElement) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  if (editing) return;
+  if (!character || !list.length) {
+    panel.innerHTML = `<summary>开场白管理 <span class="osm-status">${escapeHtml(quickReplyStatus)}</span></summary><div class="osm-empty">请先选择一个有开场白的角色。</div>`;
+    return;
+  }
+  const meta = metaFor(key, list.length);
+  const current = context()?.chat?.[0]?.swipe_id ?? settings().pending[key] ?? 0;
+  const groups = [...new Set(meta.items.map(x => x.group || '默认'))];
+  const body = groups.map(group => {
+    const rows = meta.items.map((item, index) => item.group === group ? `<div class="osm-row"><input class="osm-select" type="checkbox" data-select-index="${index}" ${selectedIndices.has(index) ? 'checked' : ''} aria-label="选择${escapeHtml(item.name)}"><div class="osm-item ${index === current ? 'is-current' : ''}" title="${escapeHtml(list[index])}"><span class="osm-name">${escapeHtml(item.name)}</span>${index === current ? '<span class="osm-current">当前</span>' : ''}<span class="osm-preview">${escapeHtml(excerpt(list[index]))}</span></div><input class="osm-edit-name" data-name-index="${index}" value="${escapeHtml(item.name)}" aria-label="开场白名称"><select class="osm-edit-group" data-group-index="${index}" aria-label="开场白分组">${meta.groups.map(g => `<option ${g === item.group ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select></div>` : '').join('');
+    const isOpen = !meta.collapsedGroups[group];
+    return `<details class="osm-group" data-group-name="${escapeHtml(group)}" ${isOpen ? 'open' : ''}><summary><span>${escapeHtml(group)} <span class="osm-group-count">${meta.items.filter(item => item.group === group).length}</span></span><button type="button" class="osm-delete-group" data-delete-group="${escapeHtml(group)}">删除分组</button></summary>${rows}</details>`;
+  }).join('');
   const bulkGroups = meta.groups.map(group => `<option value="${escapeHtml(group)}">${escapeHtml(group)}</option>`).join('');
-  panel.innerHTML = `<summary>开场白选择 <span class="osm-count">${list.length} 个</span></summary><div class="osm-body"><div class="osm-tools"><button type="button" data-add-group>新建分组</button><select data-bulk-group aria-label="批量加入目标分组">${bulkGroups}</select><button type="button" data-bulk-move>批量加入</button><button type="button" data-bulk-remove>批量移出</button></div>${body}</div>`;
+  panel.innerHTML = `<summary>开场白管理 · ${escapeHtml(character.name || '当前角色')} <span class="osm-count">${list.length} 个</span><span class="osm-status">${escapeHtml(quickReplyStatus)}</span></summary><div class="osm-body"><div class="osm-tools"><input type="text" data-new-group-name placeholder="新分组名称" aria-label="新分组名称"><button type="button" data-add-group>新建分组</button><select data-bulk-group aria-label="批量加入目标分组">${bulkGroups}</select><button type="button" data-bulk-move>批量加入</button><button type="button" data-bulk-remove>批量移出</button></div>${body}</div>`;
 }
 function scheduleRender() { clearTimeout(refreshTimer); refreshTimer = setTimeout(render, 50); }
-function onEvent() { scheduleRender(); }
+function onEvent() {
+  scheduleRender();
+  registerOpeningSlashCommand();
+}
 function observe() {
-  const host = document.querySelector('#send_form') || document.querySelector('#chat');
+  const host = document.querySelector('#extensions_settings2') || document.querySelector('#send_form');
   if (!host) return;
   observer?.disconnect?.();
   observer = new MutationObserver(records => {
@@ -222,11 +344,19 @@ async function init() {
   const c = context();
   if (!c) return;
   settings();
+  registerOpeningSlashCommand();
   const types = c.event_types || c.eventTypes || {};
   for (const name of ['APP_READY', 'CHAT_CHANGED', 'CHAT_LOADED', 'CHARACTER_PAGE_LOADED', 'MESSAGE_SWIPED']) {
     if (types[name]) c.eventSource?.on?.(types[name], onEvent);
   }
-  if (types.CHAT_CHANGED) c.eventSource?.on?.(types.CHAT_CHANGED, () => setTimeout(applyPending, 150));
+  if (types.APP_READY) c.eventSource?.on?.(types.APP_READY, () => {
+    registerOpeningSlashCommand();
+    setTimeout(() => { scheduleQuickReplySync(); }, 250);
+  });
+  if (types.CHAT_CHANGED) c.eventSource?.on?.(types.CHAT_CHANGED, () => {
+    setTimeout(applyPending, 150);
+    scheduleQuickReplySync();
+  });
   observe();
   scheduleRender();
 }
