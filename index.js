@@ -7,6 +7,9 @@ let observer = null;
 let refreshTimer = null;
 let quickReplyTimer = null;
 let selectedCharacterKey = '';
+let lastSyncedCharacterKey = '';
+let lastSyncedGreetingCount = -1;
+let quickReplySyncInFlight = false;
 let quickReplyStatus = '等待快速回复扩展';
 let slashCommandRegistered = false;
 const selectedIndices = new Set();
@@ -128,6 +131,7 @@ function quickReplyLabel(item, index, allItems) {
   return allItems.filter(other => (other.name?.trim() || '') === base).length > 1 ? `${base} · ${index + 1}` : base;
 }
 async function syncQuickReplies() {
+  if (quickReplySyncInFlight) return;
   const api = globalThis.quickReplyApi;
   const list = greetings();
   if (!registerOpeningSlashCommand()) {
@@ -145,6 +149,7 @@ async function syncQuickReplies() {
     scheduleRender();
     return;
   }
+  quickReplySyncInFlight = true;
   try {
     let set = api.getSetByName(QUICK_REPLY_SET_NAME);
     if (!set) set = await api.createSet(QUICK_REPLY_SET_NAME, { disableSend: false });
@@ -168,10 +173,14 @@ async function syncQuickReplies() {
     for (const qr of own) {
       if (!used.has(qr)) api.deleteQuickReply(QUICK_REPLY_SET_NAME, qr.id);
     }
+    lastSyncedCharacterKey = characterKey();
+    lastSyncedGreetingCount = list.length;
     quickReplyStatus = `快速回复已同步 · ${list.length} 个按钮`;
   } catch (error) {
     quickReplyStatus = '快速回复同步失败';
     console.warn(`[${EXTENSION_ID}] quick reply sync failed`, error);
+  } finally {
+    quickReplySyncInFlight = false;
   }
   scheduleRender();
 }
@@ -215,6 +224,9 @@ function render() {
     selectedCharacterKey = key;
   }
   const list = greetings(character);
+  if (character && list.length && (key !== lastSyncedCharacterKey || list.length !== lastSyncedGreetingCount)) {
+    scheduleQuickReplySync();
+  }
   let panel = document.getElementById(PANEL_ID);
   if (!panel) {
     panel = document.createElement('details');
@@ -226,6 +238,12 @@ function render() {
         event.preventDefault();
         event.stopPropagation();
         deleteGroup(deleteButton.dataset.deleteGroup);
+        return;
+      }
+      if (event.target.closest('[data-sync-quick-replies]')) {
+        quickReplyStatus = '正在同步快速回复';
+        scheduleQuickReplySync();
+        scheduleRender();
         return;
       }
       if (event.target.closest('[data-add-group]')) {
@@ -312,7 +330,7 @@ function render() {
     return `<details class="osm-group" data-group-name="${escapeHtml(group)}" ${isOpen ? 'open' : ''}><summary><span>${escapeHtml(group)} <span class="osm-group-count">${meta.items.filter(item => item.group === group).length}</span></span><button type="button" class="osm-delete-group" data-delete-group="${escapeHtml(group)}">删除分组</button></summary>${rows}</details>`;
   }).join('');
   const bulkGroups = meta.groups.map(group => `<option value="${escapeHtml(group)}">${escapeHtml(group)}</option>`).join('');
-  panel.innerHTML = `<summary>开场白管理 · ${escapeHtml(character.name || '当前角色')} <span class="osm-count">${list.length} 个</span><span class="osm-status">${escapeHtml(quickReplyStatus)}</span></summary><div class="osm-body"><div class="osm-tools"><input type="text" data-new-group-name placeholder="新分组名称" aria-label="新分组名称"><button type="button" data-add-group>新建分组</button><select data-bulk-group aria-label="批量加入目标分组">${bulkGroups}</select><button type="button" data-bulk-move>批量加入</button><button type="button" data-bulk-remove>批量移出</button></div>${body}</div>`;
+  panel.innerHTML = `<summary>开场白管理 · ${escapeHtml(character.name || '当前角色')} <span class="osm-count">${list.length} 个</span><span class="osm-status">${escapeHtml(quickReplyStatus)}</span></summary><div class="osm-body"><div class="osm-tools"><button type="button" data-sync-quick-replies>同步快速回复</button><input type="text" data-new-group-name placeholder="新分组名称" aria-label="新分组名称"><button type="button" data-add-group>新建分组</button><select data-bulk-group aria-label="批量加入目标分组">${bulkGroups}</select><button type="button" data-bulk-move>批量加入</button><button type="button" data-bulk-remove>批量移出</button></div>${body}</div>`;
 }
 function scheduleRender() { clearTimeout(refreshTimer); refreshTimer = setTimeout(render, 50); }
 function onEvent() {
